@@ -3,16 +3,16 @@
   "einleitung": "Aktionen, Treffzeiten und besondere Veranstaltungen kompakt zusammengefasst.",
   "termine": [
     {
-      "datum": "2026-11-26",
+      "datum": "2026-12-03",
       "zeit": "DONNERSTAG · 15:00–19:00 UHR",
-      "titel": "Teenietreff · (Käsespätzle)",
-      "beschreibung": "15 bis 19 Uhr Teenietreff (Käsespätzle)"
+      "titel": "Teenietreff ·  (Ausstecherle backen)",
+      "beschreibung": "(Ausstecherle backen)"
     },
     {
-      "datum": "2026-11-27",
+      "datum": "2026-12-04",
       "zeit": "FREITAG · AB 14:30 UHR Bis 20 UHR",
       "titel": "14.30 bis 16.30 Uhr Sport in der Halle 16.30 bis 20 Uhr Offenes Haus",
-      "beschreibung": "14.30 bis 16.30 Uhr Sport in der Halle\n16.30 bis 20 Uhr Offenes Haus\n(Stockbrot grillen auf der Terrasse)"
+      "beschreibung": "(wer überzeugt den Nikolaus mit\nseinem stylischen Stiefel Marke Eigenbau?)"
     }
   ]
 }
