@@ -1,0 +1,18 @@
+{
+  "ueberschrift": "Diese Woche im Spektrum",
+  "einleitung": "Aktionen, Treffzeiten und besondere Veranstaltungen kompakt zusammengefasst.",
+  "termine": [
+    {
+      "datum": "2027-01-14",
+      "zeit": "DONNERSTAG · 15:00–19:00 UHR",
+      "titel": "Teenietreff · 15:00–19:00 UHR",
+      "beschreibung": "Noch kein Programm Winterpause"
+    },
+    {
+      "datum": "2027-01-15",
+      "zeit": "FREITAG · AB 14:30 UHR Bis 20 UHR",
+      "titel": "14.30 bis 16.30 Uhr Sport in der Halle 16.30 bis 20 Uhr Offenes Haus",
+      "beschreibung": "Noch kein Programm Winterpause"
+    }
+  ]
+}
