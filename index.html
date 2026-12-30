@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Offline</title>
+  <!-- Automatische Favicon-Erkennung aus demselben Ordner wie index.html -->
+  <link id="favicon-ico" rel="icon" href="./favicon.ico" sizes="any" />
+  <link id="favicon-png" rel="icon" type="image/png" href="./favicon.png" />
+  <link id="favicon-svg" rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&display=swap');
+
+    :root {
+      --g-deep: #020c06;
+      --g-dark: #052e16;
+      --g-mid: #10b981;
+      --g-bright: #4ade80;
+      --g-lime: #a3e635;
+      --g-soft: #d1fae5;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      cursor: none; /* Standard-Cursor ausblenden für Custom-Cursor */
+    }
+
+    body {
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background-color: var(--g-deep);
+      font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      overflow: hidden;
+      position: relative;
+      color: var(--g-soft);
+      perspective: 1200px;
+    }
+
+    /* Animiertes Hintergrund-Canvas (Partikel + Verbindungen) */
+    #bg-canvas {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtile Aurora-Wellen im Hintergrund */
+    .aurora {
+      position: fixed;
+      inset: -50%;
+      z-index: 1;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(16, 185, 129, 0.16), transparent 35%),
+        radial-gradient(circle at 80% 70%, rgba(132, 204, 22, 0.12), transparent 38%),
+        radial-gradient(circle at 50% 50%, rgba(6, 95, 70, 0.2), transparent 45%);
+      filter: blur(70px);
+      animation: auroraSpin 22s linear infinite alternate;
+      pointer-events: none;
+    }
+
+    @keyframes auroraSpin {
+      0% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(15deg) scale(1.1); }
+      100% { transform: rotate(-10deg) scale(1.02); }
+    }
+
+    /* Interaktives Maus-Spotlight */
+    .mouse-glow {
+      position: fixed;
+      width: 650px;
+      height: 650px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(74, 222, 128, 0.14) 0%, rgba(16, 185, 129, 0.04) 40%, transparent 70%);
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      z-index: 2;
+      transition: width 0.3s ease, height 0.3s ease;
+    }
+
+    /* Feine Film-Grain-Textur für hochwertigen Look */
+    .noise {
+      position: fixed;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      opacity: 0.04;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    }
+
+    /* Custom Cursor */
+    .cursor-dot,
+    .cursor-ring {
+      position: fixed;
+      top: 0;
+      left: 0;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      transform: translate(-50%, -50%);
+    }
+
+    .cursor-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--g-lime);
+      box-shadow: 0 0 15px var(--g-lime), 0 0 30px var(--g-bright);
+      transition: transform 0.1s ease, background-color 0.2s ease;
+    }
+
+    .cursor-ring {
+      width: 42px;
+      height: 42px;
+      border: 1.5px solid rgba(74, 222, 128, 0.65);
+      background: rgba(16, 185, 129, 0.06);
+      backdrop-filter: blur(2px);
+      transition:
+        width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.28s ease,
+        background 0.28s ease;
+    }
+
+    .cursor-ring.active {
+      width: 78px;
+      height: 78px;
+      border-color: var(--g-lime);
+      background: rgba(163, 230, 53, 0.08);
+    }
+
+    .cursor-ring.clicking {
+      width: 30px;
+      height: 30px;
+      border-color: #fff;
+    }
+
+    /* Haupt-Stage mit 3D-Tilt */
+    .stage {
+      position: relative;
+      z-index: 10;
+      text-align: center;
+      padding: 4rem 3rem;
+      max-width: 1050px;
+      transform-style: preserve-3d;
+      transition: transform 0.15s ease-out;
+    }
+
+    /* Elegantes Glas-Badge */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 24px;
+      border-radius: 999px;
+      background: rgba(5, 46, 22, 0.55);
+      border: 1px solid rgba(74, 222, 128, 0.3);
+      backdrop-filter: blur(14px);
+      margin-bottom: 2.5rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--g-soft);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transform: translateZ(40px);
+      animation: badgeIn 1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .pulse-dot {
+      position: relative;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--g-lime);
+      box-shadow: 0 0 14px var(--g-lime);
+    }
+
+    .pulse-dot::after {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 50%;
+      border: 1.5px solid var(--g-lime);
+      animation: ripple 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+    }
+
+    @keyframes ripple {
+      0% { transform: scale(0.8); opacity: 1; }
+      100% { transform: scale(2.6); opacity: 0; }
+    }
+
+    /* Hero-Überschrift */
+    h1 {
+      font-size: clamp(3.2rem, 9.5vw, 7.2rem);
+      font-weight: 700;
+      line-height: 1.02;
+      letter-spacing: -0.04em;
+      transform: translateZ(70px);
+      background: linear-gradient(
+        110deg,
+        #065f46 0%,
+        #10b981 20%,
+        #86efac 40%,
+        #bef264 55%,
+        #22c55e 75%,
+        #065f46 100%
+      );
+      background-size: 260% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      animation:
+        gradientFlow 7s linear infinite,
+        glowPulse 4s ease-in-out infinite alternate,
+        textReveal 1.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transition: letter-spacing 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    h1:hover {
+      letter-spacing: -0.01em;
+    }
+
+    /* Dezente animierte Trennlinie */
+    .divider {
+      width: 140px;
+      height: 2px;
+      margin: 2.5rem auto 0;
+      background: linear-gradient(90deg, transparent, var(--g-bright), var(--g-lime), transparent);
+      background-size: 200% 100%;
+      border-radius: 2px;
+      transform: translateZ(30px);
+      animation: lineFlow 3s linear infinite, fadeIn 1.4s ease forwards;
+    }
+
+    @keyframes gradientFlow {
+      0% { background-position: 0% center; }
+      100% { background-position: 260% center; }
+    }
+
+    @keyframes lineFlow {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    @keyframes glowPulse {
+      from { filter: drop-shadow(0 0 18px rgba(16, 185, 129, 0.25)); }
+      to { filter: drop-shadow(0 0 42px rgba(163, 230, 53, 0.55)); }
+    }
+
+    @keyframes badgeIn {
+      from { opacity: 0; transform: translateY(-25px) translateZ(40px); }
+      to { opacity: 1; transform: translateY(0) translateZ(40px); }
+    }
+
+    @keyframes textReveal {
+      from { opacity: 0; transform: translateY(35px) translateZ(70px); filter: blur(10px); }
+      to { opacity: 1; transform: translateY(0) translateZ(70px); filter: blur(0); }
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; width: 0; }
+      to { opacity: 1; width: 140px; }
+    }
+
+    /* Auf Touch-Geräten normalen Cursor lassen */
+    @media (hover: none) and (pointer: coarse) {
+      * { cursor: auto; }
+      .cursor-dot, .cursor-ring, .mouse-glow { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="bg-canvas"></canvas>
+  <div class="aurora"></div>
+  <div class="mouse-glow" id="mouseGlow"></div>
+  <div class="noise"></div>
+
+  <div class="cursor-dot" id="cursorDot"></div>
+  <div class="cursor-ring" id="cursorRing"></div>
+
+  <main class="stage" id="stage">
+    <div class="status-badge interactive">
+      <span class="pulse-dot"></span>
+      <span>Status • Offline</span>
+    </div>
+    <h1 class="interactive">Diese Webseite ist offline</h1>
+    <div class="divider"></div>
+  </main>
+
+  <script>
+    // --- 0. Automatische Favicon-Erkennung im selben Ordner ---
+    (function detectFavicon() {
+      const candidates = [
+        { id: 'favicon-svg', file: './favicon.svg' },
+        { id: 'favicon-png', file: './favicon.png' },
+        { id: 'favicon-ico', file: './favicon.ico' }
+      ];
+
+      candidates.forEach(({ id, file }) => {
+        const probe = new Image();
+        probe.onload = () => {
+          const link = document.getElementById(id);
+          if (link) link.href = `${file}?v=${Date.now()}`;
+        };
+        probe.onerror = () => {
+          const link = document.getElementById(id);
+          if (link) link.remove();
+        };
+        probe.src = file;
+      });
+    })();
+
+    // --- 1. Smooth Custom Cursor & 3D Tilt ---
+    const dot = document.getElementById('cursorDot');
+    const ring = document.getElementById('cursorRing');
+    const glow = document.getElementById('mouseGlow');
+    const stage = document.getElementById('stage');
+
+    let mouseX = window.innerWidth / 2;
+    let mouseY = window.innerHeight / 2;
+    let ringX = mouseX, ringY = mouseY;
+    let glowX = mouseX, glowY = mouseY;
+
+    window.addEventListener('mousemove', (e) => {
+      mouseX = e.clientX;
+      mouseY = e.clientY;
+
+      dot.style.left = `${mouseX}px`;
+      dot.style.top = `${mouseY}px`;
+
+      // 3D-Tilt berechnen
+      const rx = ((mouseY / window.innerHeight) - 0.5) * -10;
+      const ry = ((mouseX / window.innerWidth) - 0.5) * 12;
+      stage.style.transform = `rotateX(${rx}deg) rotateY(${ry}deg)`;
+    });
+
+    // Vergrößern beim Hover über Text/Badge
+    document.querySelectorAll('.interactive').forEach((el) => {
+      el.addEventListener('mouseenter', () => ring.classList.add('active'));
+      el.addEventListener('mouseleave', () => ring.classList.remove('active'));
+    });
+
+    window.addEventListener('mousedown', () => ring.classList.add('clicking'));
+    window.addEventListener('mouseup', () => ring.classList.remove('clicking'));
+
+    // Smooth-Follow-Loop (Lerp)
+    function animateCursor() {
+      ringX += (mouseX - ringX) * 0.14;
+      ringY += (mouseY - ringY) * 0.14;
+      ring.style.left = `${ringX}px`;
+      ring.style.top = `${ringY}px`;
+
+      glowX += (mouseX - glowX) * 0.08;
+      glowY += (mouseY - glowY) * 0.08;
+      glow.style.left = `${glowX}px`;
+      glow.style.top = `${glowY}px`;
+
+      requestAnimationFrame(animateCursor);
+    }
+    animateCursor();
+
+    // --- 2. Interaktives Partikel-Netzwerk (Canvas) ---
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+
+    let w, h, particles;
+    const palette = ['#059669', '#10b981', '#34d399', '#4ade80', '#a3e635'];
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      initParticles();
+    }
+
+    function initParticles() {
+      const count = Math.min(Math.floor((w * h) / 14000), 110);
+      particles = [];
+      for (let i = 0; i < count; i++) {
+        particles.push({
+          x: Math.random() * w,
+          y: Math.random() * h,
+          vx: (Math.random() - 0.5) * 0.65,
+          vy: (Math.random() - 0.5) * 0.65,
+          r: Math.random() * 2.2 + 0.8,
+          color: palette[Math.floor(Math.random() * palette.length)]
+        });
+      }
+    }
+
+    function drawParticles() {
+      ctx.clearRect(0, 0, w, h);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
+
+        // Leichte Abstoßung vom Mauszeiger
+        const dxm = p.x - mouseX;
+        const dym = p.y - mouseY;
+        const distM = Math.hypot(dxm, dym);
+        if (distM < 150) {
+          const force = (150 - distM) / 150;
+          p.x += (dxm / distM) * force * 1.8;
+          p.y += (dym / distM) * force * 1.8;
+        }
+
+        // Partikel zeichnen
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+
+        // Verbindungslinien zwischen nahen Partikeln
+        for (let j = i + 1; j < particles.length; j++) {
+          const p2 = particles[j];
+          const d = Math.hypot(p.x - p2.x, p.y - p2.y);
+          if (d < 130) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = `rgba(52, 211, 153, ${(1 - d / 130) * 0.28})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+
+        // Verbindung zur Maus
+        if (distM < 180) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(mouseX, mouseY);
+          ctx.strokeStyle = `rgba(163, 230, 53, ${(1 - distM / 180) * 0.45})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+
+      requestAnimationFrame(drawParticles);
+    }
+
+    window.addEventListener('resize', resize);
+    resize();
+    drawParticles();
+  </script>
+</body>
+</html>
